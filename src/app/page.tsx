@@ -1,69 +1,130 @@
-import Image from "next/image";
+'use client'
+
+import { useState, useMemo } from 'react'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import Link from 'next/link'
+import { mockRecipes } from '@/data/mock-recipes'
+import type { MockRecipe } from '@/data/mock-recipes'
+
+const DIETARY_TAGS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Keto', 'Paleo', 'Nut-Free']
 
 export default function Home() {
+  const [search, setSearch] = useState('')
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
+
+  const filtered = useMemo(() => {
+    return mockRecipes.filter(recipe => {
+      if (search && !recipe.title.toLowerCase().includes(search.toLowerCase())) return false
+      if (selectedTags.length > 0 && !selectedTags.some(t => recipe.dietary_tags.includes(t))) return false
+      return true
+    })
+  }, [search, selectedTags])
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev =>
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    )
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* Hero / Search */}
+      <section className="mb-10 text-center">
+        <h1 className="text-4xl font-bold mb-3">Discover Delicious Recipes</h1>
+        <p className="text-muted-foreground mb-6">
+          Browse our collection of curated recipes from around the world.
+        </p>
+
+        <div className="max-w-xl mx-auto flex gap-2">
+          <Input
+            placeholder="Search recipes..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="text-lg"
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Tag filters */}
+        <div className="flex flex-wrap justify-center gap-2 mt-4">
+          {DIETARY_TAGS.map(tag => (
+            <button
+              key={tag}
+              onClick={() => toggleTag(tag)}
+              className={`px-3 py-1 rounded-full text-sm border transition-colors ${
+                selectedTags.includes(tag)
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-background hover:bg-muted'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
         </div>
-      </main>
+      </section>
+
+      {/* Recipe Grid */}
+      {filtered.length === 0 ? (
+        <div className="text-center py-20">
+          <p className="text-xl text-muted-foreground mb-4">No recipes match your filters.</p>
+          <button
+            onClick={() => { setSearch(''); setSelectedTags([]) }}
+            className="text-primary underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map(recipe => (
+            <Link key={recipe.id} href={`/recipes/${recipe.id}`}>
+              <Card className="group hover:shadow-lg transition-shadow h-full">
+                {recipe.image_url && (
+                  <img
+                    src={recipe.image_url}
+                    alt={recipe.title}
+                    className="w-full h-48 object-cover rounded-t-lg"
+                  />
+                )}
+                <CardHeader>
+                  <CardTitle className="group-hover:text-primary transition-colors line-clamp-2">
+                    {recipe.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {recipe.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {recipe.description}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                      <AvatarFallback>
+                        {(recipe.author ?? 'U')[0].toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm text-muted-foreground">
+                      {recipe.author}
+                    </span>
+                  </div>
+                  <div className="flex gap-2 flex-wrap">
+                    {recipe.cuisine && <Badge variant="secondary">{recipe.cuisine}</Badge>}
+                    {(recipe.prep_time || recipe.cook_time) && (
+                      <Badge>
+                        {recipe.prep_time + recipe.cook_time} min
+                      </Badge>
+                    )}
+                    {recipe.servings && <Badge>{recipe.servings} servings</Badge>}
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
-  );
+  )
 }
+
